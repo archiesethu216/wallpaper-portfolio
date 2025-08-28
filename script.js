@@ -21,20 +21,32 @@ if(form){
   });
 }
 
-// Slideshow functionality for process section
-const slideshow = {
-  currentSlide: 0,
-  slides: [],
-  dots: [],
-  arrows: [],
-  interval: null,
+// Slideshow functionality - Create isolated instances for each slideshow
+class Slideshow {
+  constructor(container, options = {}) {
+    this.container = container;
+    this.currentSlide = 0;
+    this.slides = [];
+    this.dots = [];
+    this.arrows = [];
+    this.interval = null;
+    this.autoPlayDelay = options.autoPlayDelay || 5000;
+    
+    this.init();
+  }
   
   init() {
-    this.slides = document.querySelectorAll('.process-slide');
-    this.dots = document.querySelectorAll('.dot');
-    this.arrows = document.querySelectorAll('.slideshow-arrow');
+    // Find elements only within this specific container
+    this.slides = this.container.querySelectorAll('.wallpaper-slide, .process-slide');
+    this.dots = this.container.querySelectorAll('.dot');
+    this.arrows = this.container.querySelectorAll('.slideshow-arrow');
     
     if (this.slides.length === 0) return;
+    
+    // Ensure first slide is visible by default
+    this.currentSlide = 0;
+    this.slides[0].classList.add('active');
+    if (this.dots[0]) this.dots[0].classList.add('active');
     
     // Add click handlers to dots
     this.dots.forEach((dot, index) => {
@@ -58,36 +70,37 @@ const slideshow = {
     
     // Start auto-scroll
     this.startAutoScroll();
-  },
+  }
   
   goToSlide(index) {
+    // Ensure the new slide is visible before hiding the current one
+    // This prevents empty images during transitions
+    this.slides[index].classList.add('active');
+    this.dots[index].classList.add('active');
+    
     // Remove active class from current slide and dot
     this.slides[this.currentSlide].classList.remove('active');
     this.dots[this.currentSlide].classList.remove('active');
     
     // Update current slide
     this.currentSlide = index;
-    
-    // Add active class to new slide and dot
-    this.slides[this.currentSlide].classList.add('active');
-    this.dots[this.currentSlide].classList.add('active');
-  },
+  }
   
   nextSlide() {
     const nextIndex = (this.currentSlide + 1) % this.slides.length;
     this.goToSlide(nextIndex);
-  },
+  }
   
   previousSlide() {
     const prevIndex = this.currentSlide === 0 ? this.slides.length - 1 : this.currentSlide - 1;
     this.goToSlide(prevIndex);
-  },
+  }
   
   startAutoScroll() {
     this.interval = setInterval(() => {
       this.nextSlide();
-    }, 4000); // Change slide every 4 seconds
-  },
+    }, this.autoPlayDelay);
+  }
   
   resetAutoScroll() {
     if (this.interval) {
@@ -95,7 +108,7 @@ const slideshow = {
       this.startAutoScroll();
     }
   }
-};
+}
 
 // Process section fly-in animations
 const processItems = {
@@ -174,81 +187,7 @@ const rangeCards = {
   }
 };
 
-// Wallpaper slideshow functionality
-const wallpaperSlideshow = {
-  currentSlide: 0,
-  slides: [],
-  dots: [],
-  arrows: [],
-  interval: null,
-  
-  init() {
-    this.slides = document.querySelectorAll('.wallpaper-slide');
-    this.dots = document.querySelectorAll('.wallpaper-slideshow .dot');
-    this.arrows = document.querySelectorAll('.wallpaper-slideshow .slideshow-arrow');
-    
-    if (this.slides.length === 0) return;
-    
-    // Add click handlers to dots
-    this.dots.forEach((dot, index) => {
-      dot.addEventListener('click', () => {
-        this.goToSlide(index);
-        this.resetAutoScroll();
-      });
-    });
-    
-    // Add click handlers to arrows
-    this.arrows.forEach(arrow => {
-      arrow.addEventListener('click', (e) => {
-        if (arrow.classList.contains('slideshow-arrow-left')) {
-          this.previousSlide();
-        } else if (arrow.classList.contains('slideshow-arrow-right')) {
-          this.nextSlide();
-        }
-        this.resetAutoScroll();
-      });
-    });
-    
-    // Start auto-scroll
-    this.startAutoScroll();
-  },
-  
-  goToSlide(index) {
-    // Remove active class from current slide and dot
-    this.slides[this.currentSlide].classList.remove('active');
-    this.dots[this.currentSlide].classList.remove('active');
-    
-    // Update current slide
-    this.currentSlide = index;
-    
-    // Add active class to new slide and dot
-    this.slides[this.currentSlide].classList.add('active');
-    this.dots[this.currentSlide].classList.add('active');
-  },
-  
-  nextSlide() {
-    const nextIndex = (this.currentSlide + 1) % this.slides.length;
-    this.goToSlide(nextIndex);
-  },
-  
-  previousSlide() {
-    const prevIndex = this.currentSlide === 0 ? this.slides.length - 1 : this.currentSlide - 1;
-    this.goToSlide(prevIndex);
-  },
-  
-  startAutoScroll() {
-    this.interval = setInterval(() => {
-      this.nextSlide();
-    }, 5000); // Change slide every 5 seconds
-  },
-  
-  resetAutoScroll() {
-    if (this.interval) {
-      clearInterval(this.interval);
-      this.startAutoScroll();
-    }
-  }
-};
+
 
 // Typewriter effect functionality
 const typewriterEffect = {
@@ -306,11 +245,21 @@ const typewriterEffect = {
   }
 };
 
-// Initialize slideshow when DOM is loaded
+// Initialize all slideshows when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-  slideshow.init();
+  // Find all slideshow containers and create isolated instances
+  const slideshowContainers = document.querySelectorAll('.wallpaper-slideshow, .process-slideshow');
+  
+  slideshowContainers.forEach(container => {
+    // Determine if it's a process slideshow (shorter delay) or wallpaper slideshow (longer delay)
+    const isProcessSlideshow = container.classList.contains('process-slideshow');
+    const autoPlayDelay = isProcessSlideshow ? 4000 : 5000;
+    
+    new Slideshow(container, { autoPlayDelay });
+  });
+  
+  // Initialize other functionality
   rangeCards.init();
   processItems.init();
-  wallpaperSlideshow.init();
   typewriterEffect.init();
 });
